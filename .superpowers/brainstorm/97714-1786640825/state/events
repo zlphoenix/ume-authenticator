@@ -1,0 +1,3 @@
+{"type":"click","text":"A纯 Web：本地加密备份文件实现最简单，零原生安装；用户需要记住备份口令。","choice":"file-only","id":null,"timestamp":1786641112941}
+{"type":"click","text":"BWeb + macOS Keychain 辅助程序（推荐）备份文件仍在磁盘，Keychain 保存包装密钥；需要额外 Swift/CLI 组件。","choice":"keychain-helper","id":null,"timestamp":1786641116922}
+{"type":"click","text":"BWeb + macOS Keychain 辅助程序（推荐）备份文件仍在磁盘，Keychain 保存包装密钥；需要额外 Swift/CLI 组件。","choice":"keychain-helper","id":null,"timestamp":1786641123505}

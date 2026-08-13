@@ -1,0 +1,63 @@
+<style>
+  .hero { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-bottom:24px; }
+  .eyebrow { color:#5c6ac4; font-weight:700; letter-spacing:.08em; text-transform:uppercase; font-size:12px; }
+  .status { border:1px solid #b6e3c6; background:#effbf2; color:#1e6b3a; border-radius:999px; padding:8px 12px; font-size:13px; white-space:nowrap; }
+  .mockup { border-radius:18px; overflow:hidden; box-shadow:0 12px 36px rgba(26,33,52,.16); border:1px solid #dfe4f0; background:#fff; }
+  .mockup-header { background:#172033; color:#fff; padding:14px 18px; display:flex; justify-content:space-between; font-size:13px; }
+  .mockup-body { padding:18px; background:#f7f8fc; }
+  .appbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  .brand { font-weight:800; color:#172033; font-size:18px; }
+  .lock { color:#1e6b3a; background:#e5f7ea; border-radius:8px; padding:7px 10px; font-size:12px; }
+  .toolbar { display:flex; gap:8px; margin-bottom:14px; }
+  .fake-input { flex:1; background:#fff; border:1px solid #d7dce8; border-radius:9px; padding:10px 12px; color:#8992a5; font-size:13px; }
+  .fake-button { background:#5c6ac4; color:#fff; border-radius:9px; border:0; padding:10px 13px; font-size:13px; }
+  .fake-button.secondary { background:#fff; color:#3d4a68; border:1px solid #cfd5e2; }
+  .row { background:#fff; border:1px solid #e2e6ef; border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; margin:9px 0; }
+  .row-main { display:flex; align-items:center; gap:12px; }
+  .avatar { width:34px; height:34px; border-radius:10px; background:#e4e7fb; color:#4d5bb1; display:grid; place-items:center; font-weight:800; }
+  .name { font-weight:700; color:#202942; font-size:14px; }
+  .meta { color:#8891a5; font-size:11px; margin-top:3px; }
+  .code { color:#172033; font:700 22px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.14em; }
+  .timer { color:#5c6ac4; font-size:11px; margin-top:5px; text-align:right; }
+  .note { margin-top:15px; padding:12px 14px; border-radius:10px; background:#fff8e8; border:1px solid #f1ddb1; color:#7b5a1d; font-size:12px; line-height:1.5; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:20px; }
+  .card { border:1px solid #e1e5ee; background:#fff; border-radius:13px; padding:15px; }
+  .card h3 { margin:0 0 8px; font-size:14px; color:#202942; }
+  .card p { margin:0; color:#65708a; font-size:12px; line-height:1.5; }
+  @media (max-width:800px){ .hero{flex-direction:column}.grid{grid-template-columns:1fr}.mockup-body{padding:13px}.code{font-size:18px} }
+</style>
+
+<div class="hero">
+  <div>
+    <div class="eyebrow">Local-only authenticator</div>
+    <h2>先看安全边界，再定界面</h2>
+    <p class="subtitle">这个预览展示推荐的个人版：密钥只在本机保存，页面只提供导入、命名、查询和锁定。</p>
+  </div>
+  <div class="status">● 网络出口：禁用</div>
+</div>
+
+<div class="mockup">
+  <div class="mockup-header"><span>ume-authenticator · 本地服务</span><span>127.0.0.1</span></div>
+  <div class="mockup-body">
+    <div class="appbar"><div class="brand">验证码保险箱</div><div class="lock">已解锁 · 自动锁定 10 分钟</div></div>
+    <div class="toolbar"><div class="fake-input">搜索名称或发行方</div><button class="fake-button">导入条目</button><button class="fake-button secondary">立即锁定</button></div>
+    <div class="row"><div class="row-main"><div class="avatar">G</div><div><div class="name">Google Workspace</div><div class="meta">alice@example.com · TOTP · SHA-1</div></div></div><div><div class="code">482 193</div><div class="timer">● 18 秒后刷新</div></div></div>
+    <div class="row"><div class="row-main"><div class="avatar">B</div><div><div class="name">Bitwarden</div><div class="meta">个人账号 · TOTP · SHA-1</div></div></div><div><div class="code">071 644</div><div class="timer">● 18 秒后刷新</div></div></div>
+    <div class="note"><strong>安全提示：</strong>不使用云同步、不请求第三方权限、不自动填充到网页。导出的备份默认关闭；若启用，只生成本地加密文件。</div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card"><h3>导入</h3><p>支持 otpauth:// URI、Google Authenticator 的 otpauth-migration:// 二维码文本，以及逐条手动录入。</p></div>
+  <div class="card"><h3>本地加密</h3><p>口令派生密钥后，IndexedDB 只保存加密条目；未解锁时不计算验证码、不展示 secret。</p></div>
+  <div class="card"><h3>可审计</h3><p>不加载远程脚本、不调用云 API、不启用 Service Worker 出站通信；启动时显示本地监听地址。</p></div>
+</div>
+
+<h3 style="margin-top:28px">请重点看这三个取舍</h3>
+<div class="options" data-multiselect>
+  <div class="option" data-choice="strict-local" onclick="toggleSelect(this)"><div class="letter">A</div><div class="content"><h3>严格本地模式（推荐）</h3><p>只监听 127.0.0.1；无云备份、无导出、无网络 API；通过页面导入和查询。</p></div></div>
+  <div class="option" data-choice="encrypted-export" onclick="toggleSelect(this)"><div class="letter">B</div><div class="content"><h3>增加本地加密备份</h3><p>允许用户手动导出加密 JSON；仍不上传，但文件保管责任由用户承担。</p></div></div>
+  <div class="option" data-choice="qr-camera" onclick="toggleSelect(this)"><div class="letter">C</div><div class="content"><h3>增加二维码扫描</h3><p>需要浏览器摄像头权限；可做纯本地解码，但会扩大权限和 UI 复杂度。</p></div></div>
+</div>
+
+<p class="subtitle" style="margin-top:18px">请选择你希望纳入第一版的取舍。A 是默认基线；B、C 可以多选。</p>
