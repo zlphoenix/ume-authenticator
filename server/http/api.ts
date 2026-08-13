@@ -7,6 +7,8 @@ import type { OtpEntry } from "../../src/shared/types.js";
 import { AuthenticatorService } from "../authenticator/service.js";
 import { SessionManager } from "../authenticator/session.js";
 import { parseImportText } from "../otp/parse.js";
+import type { EncryptedFileStore } from "../store/file-store.js";
+import { PasswordVerifier } from "../security/password.js";
 
 const jsonHeaders = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'self'; connect-src 'self'" };
 function send(res: ServerResponse, status: number, body: unknown) { res.writeHead(status, jsonHeaders); res.end(JSON.stringify(body)); }
@@ -14,7 +16,7 @@ async function body(req: IncomingMessage): Promise<any> { let text = ""; for awa
 function token(req: IncomingMessage) { const value = req.headers.authorization; return value?.startsWith("Bearer ") ? value.slice(7) : undefined; }
 
 export class LocalApi {
-  constructor(private readonly service = new AuthenticatorService(), private readonly sessions = new SessionManager()) {}
+  constructor(private readonly service = new AuthenticatorService(), private readonly sessions = new SessionManager(), private readonly passwordVerifier = new PasswordVerifier("/tmp/ume-authenticator-password.json"), private readonly store?: EncryptedFileStore) {}
   getService() { return this.service; }
   async handle(req: IncomingMessage, res: ServerResponse) {
     const method = req.method || "GET"; const url = new URL(req.url || "/", "http://127.0.0.1");
@@ -22,15 +24,15 @@ export class LocalApi {
     if (origin && origin !== "http://127.0.0.1" && !origin.startsWith("http://127.0.0.1:")) return send(res, 403, { error: "origin_not_allowed" });
     if (url.pathname === "/api/health" && method === "GET") return send(res, 200, { locked: !this.sessions.isValid(token(req)), version: "0.1.0" });
     try {
-      if (url.pathname === "/api/session/unlock" && method === "POST") { const data = await body(req); if (!data.password || typeof data.password !== "string") return send(res, 400, { error: "invalid_password" }); return send(res, 200, { token: this.sessions.unlock() }); }
+      if (url.pathname === "/api/session/unlock" && method === "POST") { const data = await body(req); if (!data.password || typeof data.password !== "string") return send(res, 400, { error: "invalid_password" }); if (!(await this.passwordVerifier.verifyOrInitialize(data.password))) return send(res, 401, { error: "invalid_password" }); return send(res, 200, { token: this.sessions.unlock() }); }
       if (!this.sessions.isValid(token(req))) return send(res, 401, { error: "locked" });
       if (url.pathname === "/api/session/lock" && method === "POST") { this.sessions.lock(); return send(res, 200, { locked: true }); }
       if (url.pathname === "/api/entries" && method === "GET") return send(res, 200, { entries: this.service.getCurrentCodes() });
-      if (url.pathname === "/api/entries/import" && method === "POST") { const data = await body(req); const entries = parseImportText(String(data.text || "")); return send(res, 200, { entries: this.service.importEntries(entries) }); }
+      if (url.pathname === "/api/entries/import" && method === "POST") { const data = await body(req); const entries = parseImportText(String(data.text || "")); const output = this.service.importEntries(entries); if (this.store) await this.store.write(this.service.getEntries()); return send(res, 200, { entries: output }); }
       if (url.pathname === "/api/backup/export" && method === "POST") return send(res, 200, { format: "ume-authenticator/v1", warning: "Use the native local backup command for encrypted export." });
       const id = url.pathname.match(/^\/api\/entries\/([^/]+)$/)?.[1];
-      if (id && method === "PATCH") { const data = await body(req); return send(res, 200, { entry: this.service.renameEntry(id, String(data.name || "")) }); }
-      if (id && method === "DELETE") { this.service.deleteEntry(id); return send(res, 200, { ok: true }); }
+      if (id && method === "PATCH") { const data = await body(req); const entry = this.service.renameEntry(id, String(data.name || "")); if (this.store) await this.store.write(this.service.getEntries()); return send(res, 200, { entry }); }
+      if (id && method === "DELETE") { this.service.deleteEntry(id); if (this.store) await this.store.write(this.service.getEntries()); return send(res, 200, { ok: true }); }
       return send(res, 404, { error: "not_found" });
     } catch (error) { const code = error instanceof Error ? error.message.split(":")[0] : "request_failed"; return send(res, 400, { error: code }); }
   }
