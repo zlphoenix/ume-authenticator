@@ -4,6 +4,7 @@ import type { ParsedOtpEntry } from "../otp/types.js";
 
 export class AuthenticatorService {
   constructor(private entries: OtpEntry[] = []) {}
+  loadEntries(entries: OtpEntry[]) { this.entries = entries; }
   listEntries(): EntryDto[] { return this.entries.map((entry) => this.dto(entry)); }
   importEntries(entries: ParsedOtpEntry[]) { for (const entry of entries) this.entries.push({ ...entry, name: entry.name }); return this.listEntries(); }
   renameEntry(id: string, name: string) { const entry = this.require(id); entry.name = name.trim().slice(0, 256); return this.dto(entry); }

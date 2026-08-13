@@ -24,7 +24,7 @@ export class LocalApi {
     if (origin && origin !== "http://127.0.0.1" && !origin.startsWith("http://127.0.0.1:")) return send(res, 403, { error: "origin_not_allowed" });
     if (url.pathname === "/api/health" && method === "GET") return send(res, 200, { locked: !this.sessions.isValid(token(req)), version: "0.1.0" });
     try {
-      if (url.pathname === "/api/session/unlock" && method === "POST") { const data = await body(req); if (!data.password || typeof data.password !== "string") return send(res, 400, { error: "invalid_password" }); if (!(await this.passwordVerifier.verifyOrInitialize(data.password))) return send(res, 401, { error: "invalid_password" }); return send(res, 200, { token: this.sessions.unlock() }); }
+      if (url.pathname === "/api/session/unlock" && method === "POST") { const data = await body(req); if (!data.password || typeof data.password !== "string") return send(res, 400, { error: "invalid_password" }); if (!(await this.passwordVerifier.verifyOrInitialize(data.password))) return send(res, 401, { error: "invalid_password" }); if (this.store) this.service.loadEntries(await this.store.read()); return send(res, 200, { token: this.sessions.unlock() }); }
       if (!this.sessions.isValid(token(req))) return send(res, 401, { error: "locked" });
       if (url.pathname === "/api/session/lock" && method === "POST") { this.sessions.lock(); return send(res, 200, { locked: true }); }
       if (url.pathname === "/api/entries" && method === "GET") return send(res, 200, { entries: this.service.getCurrentCodes() });
