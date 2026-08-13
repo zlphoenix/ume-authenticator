@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.vite/
+.superpowers/
+*.ume.enc
+*.log
