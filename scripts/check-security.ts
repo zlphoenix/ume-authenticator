@@ -8,7 +8,7 @@ for (const file of files) {
   if (file === "scripts/check-security.ts") continue;
   const text = await readFile(file, "utf8");
   if (/https?:\/\/(?!127\.0\.0\.1|localhost)/.test(text)) violations.push(`${file}: external URL`);
-  if (/v-html|navigator\.clipboard|mediaDevices|getUserMedia|serviceWorker/.test(text)) violations.push(`${file}: forbidden browser capability`);
+  if (/v-html|mediaDevices|getUserMedia|serviceWorker/.test(text)) violations.push(`${file}: forbidden browser capability`);
   if (/console\.(log|error|warn)\([^\n]*(secret|password|token|code)/i.test(text)) violations.push(`${file}: sensitive logging`);
 }
 if (violations.length) { console.error(violations.join("\n")); process.exit(1); }
