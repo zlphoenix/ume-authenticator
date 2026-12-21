@@ -46,3 +46,11 @@ test.each([
 ])("rejects truncated unknown %s metadata", (_name, truncatedField) => {
   expect(() => parseMigrationUri(migrationUri([...syntheticPayload, ...truncatedField]))).toThrow("invalid_migration_length");
 });
+
+test.each(["+", "%2B", "%252B"])("preserves Base64 plus signs represented by %s", plus => {
+  const payload = [...syntheticPayload];
+  payload.splice(4, 5, 0xfb, 0xfb, 0xfb, 0xfb, 0xfb);
+  const uri = migrationUri(payload);
+  expect(uri).toContain("+");
+  expect(parseMigrationUri(uri.replaceAll("+", plus))[0].secret).toBe("7P57X673");
+});

@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
-import { importErrorMessage } from "../../src/import-feedback.js";
+import { importErrorMessage, readImportResult } from "../../src/import-feedback.js";
 
 test.each([
+  ["empty_import", "请输入要导入的内容"],
   ["locked", "本地服务已锁定，请重新解锁后再导入"],
   ["invalid_migration_payload", "无法解析 Google Authenticator 数据，请确认导入内容完整"],
   ["invalid_migration_length", "无法解析 Google Authenticator 数据，请确认导入内容完整"],
@@ -19,3 +20,14 @@ test.each([
 test("does not reflect unknown server errors into the UI", () => {
   expect(importErrorMessage("secret-content-from-server")).toBe("导入失败，请检查 URI 格式");
 });
+
+test("reports the size of the batch separately from the full list", async () => {
+  const entries = ["a", "b", "c"].map(id => ({ id, groupId: "default" }));
+  expect(await readImportResult(Response.json({ entries, importedCount: 2 }))).toEqual({ entries, importedCount: 2 });
+});
+
+test.each(["", "{}", '{"entries":[],"importedCount":1}', '{"entries":[{}],"importedCount":0}'])(
+  "does not confirm an empty or inconsistent 200 response (%s)", async body => {
+    expect(await readImportResult(new Response(body))).toBeNull();
+  }
+);

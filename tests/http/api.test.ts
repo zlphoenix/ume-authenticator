@@ -1,3 +1,7 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { EncryptedFileStore } from "../../server/store/file-store.js";
 import { expect, test } from "vitest";
 import { AuthenticatorService } from "../../server/authenticator/service.js";
 import { SessionManager } from "../../server/authenticator/session.js";
@@ -77,4 +81,50 @@ test("does not export a backup while locked", async () => {
   const api = new LocalApi();
   const result = await request(api, "POST", "/api/backup/export", { password: "backup-pass" });
   expect(result).toMatchObject({ status: 401, body: { error: "locked" } });
+});
+
+test("imports a whole migration batch, counts only new entries and persists the expanded target", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "ume-batch-"));
+  try {
+    const store = new EncryptedFileStore(join(dir, "store.enc"), Buffer.alloc(32, 7));
+    const service = new AuthenticatorService();
+    const sessions = new SessionManager();
+    const token = sessions.unlock();
+    const api = new LocalApi(service, sessions, undefined, store);
+    const other = service.createGroup("其他");
+    service.setGroupCollapsed(other.id, true);
+    await request(api, "POST", "/api/entries/import", { text: "otpauth://totp/Dev:first?secret=JBSWY3DPEHPK3PXP" }, token);
+    service.setGroupCollapsed("default", true);
+
+    const batch = Array.from({ length: 8 }, (_, i) => {
+      const name = Buffer.from(`测试 ${i}`);
+      const entry = [
+        10, 5, 0xfb, 0xfb, 0xfb, 0xfb, i,
+        18, name.length, ...name, 26, 3, ...Buffer.from("Dev"),
+        32, 1, 40, 1, 48, 2,
+      ];
+      return [10, entry.length, ...entry];
+    }).flat();
+    const data = Buffer.from([...batch, 16, 2, 24, 1, 32, 0]).toString("base64");
+    const text = `otpauth-migration://offline?data=${encodeURIComponent(data)}`;
+    const result = await request(api, "POST", "/api/entries/import", { text, groupId: "default" }, token);
+    expect(result.status).toBe(200);
+    expect(result.body.entries).toHaveLength(9);
+    expect(result.body.entries[8]).toMatchObject({ account: "测试 7", groupId: "default" });
+    expect(JSON.stringify(result.body)).not.toContain("secret");
+    const saved = await store.read();
+    expect(saved.entries).toHaveLength(9);
+    expect(saved.groups.map(g => g.collapsed)).toEqual([false, true]);
+    expect(result.body.importedCount).toBe(8);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test("rejects a blank import without changing a collapsed group", async () => {
+  const sessions = new SessionManager();
+  const service = new AuthenticatorService();
+  service.setGroupCollapsed("default", true);
+  const api = new LocalApi(service, sessions);
+  const result = await request(api, "POST", "/api/entries/import", { text: " \n " }, sessions.unlock());
+  expect(result).toMatchObject({ status: 400, body: { error: "empty_import" } });
+  expect(service.listGroups()[0].collapsed).toBe(true);
 });

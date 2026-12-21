@@ -11,7 +11,8 @@ function readVarint(bytes: Uint8Array, offset: number): [number, number] {
 }
 
 function decodeBase64(value: string): Uint8Array {
-  const raw = decodeURIComponent(new URL(value).searchParams.get("data") || "");
+  // URLSearchParams interprets literal Base64 "+" as a form-encoded space.
+  const raw = decodeURIComponent(new URL(value.replaceAll("+", "%2B")).searchParams.get("data") || "");
   return Uint8Array.from(Buffer.from(raw, "base64"));
 }
 

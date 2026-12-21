@@ -16,7 +16,13 @@ export class AuthenticatorService {
   getEntries() { return this.documentState.entries.map((entry) => ({ ...entry })); }
   document() { return copyDocument(this.documentState); }
   listGroups() { return this.documentState.groups.map((group) => ({ ...group })); }
-  importEntries(entries: ParsedOtpEntry[], groupId = DEFAULT_GROUP_ID) { this.requireGroup(groupId); for (const entry of entries) this.documentState.entries.push({ ...entry, name: entry.name, groupId }); return this.listEntries(); }
+  importEntries(entries: ParsedOtpEntry[], groupId = DEFAULT_GROUP_ID) {
+    const group = this.requireGroup(groupId);
+    if (!entries.length) throw new Error("empty_import");
+    for (const entry of entries) this.documentState.entries.push({ ...entry, groupId });
+    group.collapsed = false;
+    return this.listEntries();
+  }
   createGroup(name: string): AuthenticatorGroup { const group = { id: randomUUID(), name: validDisplay(name), collapsed: false }; this.documentState.groups.push(group); return { ...group }; }
   renameGroup(id: string, name: string): AuthenticatorGroup { if (id === DEFAULT_GROUP_ID) throw new Error("default_group_protected"); const group = this.requireGroup(id); group.name = validDisplay(name); return { ...group }; }
   deleteGroup(id: string) { if (id === DEFAULT_GROUP_ID) throw new Error("default_group_protected"); this.requireGroup(id); for (const entry of this.documentState.entries) if (entry.groupId === id) entry.groupId = DEFAULT_GROUP_ID; this.documentState.groups = this.documentState.groups.filter((group) => group.id !== id); }

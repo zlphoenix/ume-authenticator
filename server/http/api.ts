@@ -32,7 +32,13 @@ export class LocalApi {
       if (url.pathname === "/api/groups" && method === "GET") return send(res, 200, { groups: this.service.listGroups() });
       if (url.pathname === "/api/groups" && method === "POST") { const data = await body(req); const group = await this.write(() => this.service.createGroup(String(data.name || ""))); return send(res, 200, { group }); }
       if (url.pathname === "/api/entries" && method === "GET") return send(res, 200, { entries: this.service.getCurrentCodes() });
-      if (url.pathname === "/api/entries/import" && method === "POST") { const data = await body(req); if (data.groupId !== undefined && typeof data.groupId !== "string") throw new Error("invalid_group_id"); const entries = parseImportText(String(data.text || "")); const output = await this.write(() => this.service.importEntries(entries, data.groupId)); return send(res, 200, { entries: output }); }
+      if (url.pathname === "/api/entries/import" && method === "POST") {
+        const data = await body(req);
+        if (data.groupId !== undefined && typeof data.groupId !== "string") throw new Error("invalid_group_id");
+        const entries = parseImportText(String(data.text || ""));
+        const output = await this.write(() => this.service.importEntries(entries, data.groupId));
+        return send(res, 200, { importedCount: entries.length, entries: output });
+      }
       if (url.pathname === "/api/backup/export" && method === "POST") { const data = await body(req); if (typeof data.password !== "string") throw new Error("invalid_backup_password"); const backup = await encryptBackup(this.service.document(), data.password); return send(res, 200, backup); }
       const groupId = url.pathname.match(/^\/api\/groups\/([^/]+)$/)?.[1];
       if (groupId && method === "PATCH") { const data = await body(req); const group = await this.write(() => { const id = decodeURIComponent(groupId); if (data.name !== undefined && data.collapsed !== undefined) { const name = String(data.name); const collapsed = data.collapsed; this.service.renameGroup(id, name); return this.service.setGroupCollapsed(id, collapsed); } if (data.name !== undefined) return this.service.renameGroup(id, String(data.name)); if (data.collapsed !== undefined) return this.service.setGroupCollapsed(id, data.collapsed); throw new Error("invalid_group"); }); return send(res, 200, { group }); }
