@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist/mcp",
+    "noEmit": false,
+    "types": ["node"]
+  },
+  "include": ["server/mcp/main.ts"]
+}

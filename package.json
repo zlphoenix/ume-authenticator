@@ -1,24 +1,39 @@
 {
   "name": "ume-authenticator",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "ume-authenticator-mcp": "dist/mcp/server/mcp/main.js"
+  },
+  "files": [
+    "dist/mcp"
+  ],
   "scripts": {
     "dev": "concurrently -k \"vite --host 127.0.0.1\" \"tsx server/main.ts\"",
     "server": "tsx server/main.ts",
-    "build": "vite build && tsc --noEmit",
+    "mcp": "tsx server/mcp/main.ts",
+    "build": "vite build && tsc --noEmit && npm run build:mcp",
+    "build:mcp": "tsc --project tsconfig.mcp.json",
+    "prepack": "npm run build:mcp",
     "start": "tsx server/main.ts",
     "test": "vitest",
     "test:e2e": "tsx scripts/e2e.ts",
     "security:check": "tsx scripts/check-security.ts"
   },
   "dependencies": {
+    "@inquirer/password": "^4.0.23",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@otplib/core": "^12.0.1",
     "otplib": "^12.0.1",
-    "vue": "^3.5.18"
+    "vue": "^3.5.18",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.2.3",
     "@types/node": "^22.10.2",
+    "@vitejs/plugin-vue": "^5.2.3",
     "concurrently": "^9.1.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",

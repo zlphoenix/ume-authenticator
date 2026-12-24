@@ -3,3 +3,33 @@
 .groups{display:grid;gap:14px;margin-top:18px}.group{border:1px solid #e1e5ee;border-radius:16px;background:#f9faff;padding:8px}.group-header{display:flex;justify-content:space-between;align-items:center;padding:5px 8px}.group-toggle,.text-button{border:0;background:transparent;padding:8px;color:#34415f;font:inherit;cursor:pointer}.group-toggle{font-weight:800;text-align:left}.group-toggle small{margin-left:6px;color:#7a8497}.group-actions{display:flex;gap:2px}.text-button{font-size:12px;font-weight:700;color:#5c6ac4}.danger{color:#b42318}.groups .list{margin-top:6px}.entry-right{display:flex;align-items:center;gap:14px}.entry-actions{display:flex;gap:2px}.countdown{--progress:0%;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:conic-gradient(#5c6ac4 var(--progress),#e1e5ee 0);position:relative}.countdown::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}.countdown span{z-index:1;font-size:11px;font-weight:800;color:#4d5bc0}.modal-backdrop{z-index:10}.modal label{display:block;margin:12px 0 0;color:#34415f;font-size:13px;font-weight:700}.modal select{width:100%;margin:7px 0;border:1px solid #cfd6e4;border-radius:11px;padding:11px;font:inherit;background:#fff}.modal textarea{margin-top:12px}@media(max-width:700px){.entry{align-items:flex-start;flex-direction:column}.entry-right{width:100%;justify-content:space-between}.entry-actions{margin-left:auto}}
 .code-area{display:flex;align-items:center;gap:10px}.code{user-select:text;-webkit-user-select:text;cursor:text}.copy-button{border:1px solid #cfd6e4;border-radius:9px;background:#fff;color:#4d5bc0;padding:7px 10px;font:700 12px system-ui;cursor:pointer;white-space:nowrap}.copy-button:hover{background:#f1f3ff}.copy-button:focus-visible{outline:3px solid rgba(92,106,196,.25);outline-offset:2px}.copy-feedback{position:fixed;left:50%;bottom:28px;z-index:20;transform:translateX(-50%);margin:0;padding:10px 14px;border-radius:999px;background:#202942;color:#fff;font-size:13px;box-shadow:0 8px 24px rgba(32,41,66,.24)}@media(max-width:700px){.code-area{flex-wrap:wrap}.copy-feedback{bottom:18px;max-width:calc(100% - 32px);text-align:center}}
 .import-status{margin:16px 0 0;color:#1f7043;font-size:14px}
+
+.mcp-toggle { margin-top: 14px; }
+.mcp-panel { margin-top: 12px; }
+.mcp-step { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e1e5ee; }
+.mcp-step h3 { margin: 0; font-size: 16px; }
+.mcp-step summary { cursor: pointer; font-weight: 700; }
+.mcp-panel p { margin: 8px 0 12px; font-size: 14px; }
+.mcp-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.mcp-panel label { display: block; min-width: 0; color: #34415f; font-size: 13px; font-weight: 700; }
+.mcp-panel input, .mcp-panel select { width: 100%; min-height: 43px; margin: 6px 0 0; padding: 10px; border: 1px solid #cfd6e4; border-radius: 9px; background: #fff; color: inherit; font: inherit; }
+.mcp-grants { list-style: none; padding: 0; margin: 12px 0 0; }
+.mcp-grants li, .mcp-snippet { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e1e5ee; border-radius: 9px; }
+.mcp-grants li + li { margin-top: 6px; }
+.mcp-grants span { color: #707b91; margin-left: 6px; font-size: 13px; }
+.mcp-snippet { margin: 8px 0; background: #f6f7fb; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mcp-credential { margin-top: 10px; }
+.mcp-credential input { margin-bottom: 8px; font-family: monospace; }
+.mcp-panel .mcp-error { color: #b42318; }
+.mcp-batch { margin-top: 14px; }
+.mcp-batch summary { margin-bottom: 10px; }
+.mcp-choices { max-height: 240px; overflow-y: auto; margin: 10px 0; padding: 10px; border: 1px solid #e1e5ee; border-radius: 9px; }
+.mcp-panel .mcp-choice { display: flex; align-items: center; gap: 8px; padding: 4px; overflow-wrap: anywhere; }
+.mcp-panel .mcp-choice input { width: 16px; min-height: 0; margin: 0; flex-shrink: 0; }
+.mcp-panel .mcp-batch-alias { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 8px; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .mcp-form { grid-template-columns: minmax(0, 1fr); }
+  .mcp-form button { justify-self: start; }
+  .mcp-snippet { flex-wrap: wrap; }
+  .mcp-panel .mcp-batch-alias { grid-template-columns: minmax(0, 1fr); }
+}

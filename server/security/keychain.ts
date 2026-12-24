@@ -1,8 +1,9 @@
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { userInfo } from "node:os";
 
 const SERVICE = "ume-authenticator";
-const ACCOUNT = process.env.USER || "ume-user";
+const ACCOUNT = process.env.USER || userInfo().username;
 
 export interface KeychainRunner {
   (args: string[]): Promise<{ stdout: string; stderr: string }>;
@@ -21,12 +22,16 @@ const defaultRunner: KeychainRunner = async (args) => {
 export class KeychainStore {
   constructor(private readonly runner: KeychainRunner = defaultRunner) {}
 
+  async getDataKey(): Promise<Buffer> {
+    const result = await this.runner(["find-generic-password", "-s", SERVICE, "-a", ACCOUNT, "-w"]);
+    const value = Buffer.from(result.stdout.trim(), "base64");
+    if (value.length !== 32) throw new Error("invalid_keychain_key");
+    return value;
+  }
+
   async getOrCreateDataKey(): Promise<Buffer> {
     try {
-      const result = await this.runner(["find-generic-password", "-s", SERVICE, "-a", ACCOUNT, "-w"]);
-      const value = Buffer.from(result.stdout.trim(), "base64");
-      if (value.length !== 32) throw new Error("invalid_keychain_key");
-      return value;
+      return await this.getDataKey();
     } catch {
       const value = randomBytes(32);
       await this.runner(["add-generic-password", "-U", "-s", SERVICE, "-a", ACCOUNT, "-w", value.toString("base64")]);

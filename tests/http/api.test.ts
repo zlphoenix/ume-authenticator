@@ -6,9 +6,48 @@ import { expect, test } from "vitest";
 import { AuthenticatorService } from "../../server/authenticator/service.js";
 import { SessionManager } from "../../server/authenticator/session.js";
 import { LocalApi } from "../../server/http/api.js";
+import { McpGrants } from "../../server/mcp/grants.js";
+import { McpHttpToken } from "../../server/mcp/http-token.js";
 
 function makeResponse() { const result: { status?: number; body?: string } = {}; return { result, response: { writeHead: (status: number, _headers: object) => { result.status = status; }, end: (text: string) => { result.body = text; } } as any }; }
-function request(api: LocalApi, method: string, url: string, value?: unknown, token?: string) { const { result, response } = makeResponse(); return api.handle({ method, url, headers: token ? { authorization: `Bearer ${token}` } : {}, [Symbol.asyncIterator]: async function* () { if (value !== undefined) yield Buffer.from(JSON.stringify(value)); } } as any, response).then(() => ({ status: result.status, body: JSON.parse(result.body || "{}") })); }
+function request(api: LocalApi, method: string, url: string, value?: unknown, token?: string) { const { result, response } = makeResponse(); return api.handle({ method, url, socket: { localPort: 60080 }, headers: token ? { authorization: `Bearer ${token}` } : {}, [Symbol.asyncIterator]: async function* () { if (value !== undefined) yield Buffer.from(JSON.stringify(value)); } } as any, response).then(() => ({ status: result.status, body: JSON.parse(result.body || "{}") })); }
+
+test("MCP setup uses the unlocked web session and grants only existing entries", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "ume-mcp-setup-"));
+  try {
+    const grants = new McpGrants(join(dir, "mcp-grants"));
+    const credential = new McpHttpToken(join(dir, "mcp-http-token.sha256"));
+    const sessions = new SessionManager();
+    const service = new AuthenticatorService();
+    service.importEntries([{ id: "entry-1", name: "Demo", issuer: "Example", account: "alice", secret: "JBSWY3DPEHPK3PXP", type: "totp", algorithm: "SHA1", digits: 6, period: 30 }]);
+    const api = new LocalApi(service, sessions, undefined, undefined, { grants, credential });
+    const token = sessions.unlock();
+    const grantPath = "/api/mcp/grants/example";
+    const tokenPath = "/api/mcp/http-token";
+    expect((await request(api, "GET", "/api/mcp/grants")).status).toBe(401);
+    expect((await request(api, "PUT", grantPath, { entryId: "entry-1" })).status).toBe(401);
+    expect((await request(api, "POST", tokenPath)).status).toBe(401);
+    expect((await request(api, "PUT", "/api/mcp/grants/Bad", { entryId: "entry-1" }, token)).status).toBe(400);
+    expect((await request(api, "PUT", grantPath, { entryId: "missing" }, token)).status).toBe(400);
+    expect((await request(api, "PUT", grantPath, { entryId: "entry-1" }, token)).status).toBe(200);
+    expect(await grants.get("example")).toBe("entry-1");
+    expect((await request(api, "PUT", grantPath, { entryId: "entry-1", createOnly: true }, token)).status).toBe(200);
+    service.importEntries([{ ...service.getEntries()[0], id: "entry-2" }]);
+    expect(await request(api, "PUT", grantPath, { entryId: "entry-2", createOnly: true }, token)).toEqual({
+      status: 409, body: { error: "alias_in_use" },
+    });
+    expect((await request(api, "GET", "/api/mcp/grants", undefined, token)).body).toEqual({
+      grants: [{ alias: "example", entryId: "entry-1" }], httpUrl: "http://127.0.0.1:60080/mcp",
+    });
+    const created = await request(api, "POST", tokenPath, undefined, token);
+    expect(created.status).toBe(200);
+    expect(await credential.accepts(`Bearer ${created.body.token}`)).toBe(true);
+    expect((await request(api, "DELETE", grantPath, undefined, token)).body).toEqual({ revoked: true });
+    expect(await grants.get("example")).toBeUndefined();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test("health does not expose entries or secrets", async () => { const api = new LocalApi(); const res = { writeHead: (_s: number, _h: object) => {}, end: (text: string) => { (res as any).body = text; } } as any; await api.handle({ method: "GET", url: "/api/health", headers: {} } as any, res); expect(res.body).not.toContain("secret"); expect(JSON.parse(res.body).locked).toBe(true); });
 

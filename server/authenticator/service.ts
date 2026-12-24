@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { HashAlgorithms, KeyEncodings } from "@otplib/core";
 import { authenticator, hotp } from "otplib";
 import { DEFAULT_GROUP_ID, type AuthenticatorDocumentV2, type AuthenticatorGroup, type EntryDto, type OtpEntry } from "../../src/shared/types.js";
 import type { ParsedOtpEntry } from "../otp/types.js";
@@ -13,6 +14,11 @@ export class AuthenticatorService {
   load(document: AuthenticatorDocumentV2) { this.documentState = copyDocument(document); }
   listEntries(): EntryDto[] { return this.documentState.entries.map((entry) => this.dto(entry)); }
   getCurrentCodes(): EntryDto[] { return this.listEntries(); }
+  getCurrentCode(id: string): EntryDto {
+    const entries = this.documentState.entries.filter((entry) => entry.id === id);
+    if (entries.length !== 1) throw new Error("entry_not_found");
+    return this.dto(entries[0]);
+  }
   getEntries() { return this.documentState.entries.map((entry) => ({ ...entry })); }
   document() { return copyDocument(this.documentState); }
   listGroups() { return this.documentState.groups.map((group) => ({ ...group })); }
@@ -31,7 +37,20 @@ export class AuthenticatorService {
   renameEntry(id: string, name: string) { return this.updateEntry(id, { name }); }
   moveEntry(id: string, groupId: string) { const entry = this.require(id); this.requireGroup(groupId); entry.groupId = groupId; return this.dto(entry); }
   deleteEntry(id: string) { this.require(id); this.documentState.entries = this.documentState.entries.filter((entry) => entry.id !== id); }
-  private dto(entry: OtpEntry): EntryDto { const now = Math.floor(Date.now() / 1000); const period = entry.period ?? 30; const code = entry.type === "hotp" ? hotp.generate(entry.secret, entry.counter ?? 0) : authenticator.generate(entry.secret); const { secret: _secret, ...safe } = entry; return { ...safe, code, remaining: entry.type === "hotp" ? 0 : period - (now % period) }; }
+  private dto(entry: OtpEntry): EntryDto {
+    const epoch = Date.now();
+    const period = entry.period ?? 30;
+    const algorithm = HashAlgorithms[entry.algorithm];
+    const digits = entry.digits;
+    // Imports prefer Base32 when the secret matches both supported encodings.
+    const secret = /^[A-Z2-7]+=*$/i.test(entry.secret) ? authenticator.decode(entry.secret) : entry.secret;
+    const generator = hotp.clone({ algorithm, digits, encoding: KeyEncodings.HEX });
+    const counter = entry.type === "hotp" ? entry.counter ?? 0 : Math.floor(epoch / 1000 / period);
+    const code = generator.generate(secret, counter);
+    const remaining = entry.type === "hotp" ? 0 : period - (Math.floor(epoch / 1000) % period);
+    const { secret: _secret, ...safe } = entry;
+    return { ...safe, code, remaining };
+  }
   private require(id: string) { const found = this.documentState.entries.find((entry) => entry.id === id); if (!found) throw new Error("entry_not_found"); return found; }
   private requireGroup(id: string) { const found = this.documentState.groups.find((group) => group.id === id); if (!found) throw new Error("group_not_found"); return found; }
 }

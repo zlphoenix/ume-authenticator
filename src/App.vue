@@ -3,12 +3,14 @@ import { computed, onBeforeUnmount, ref } from "vue";
 import { copyCode as writeCodeToClipboard } from "./clipboard.js";
 import { advanceCountdown } from "./countdown.js";
 import { importErrorMessage, readImportResult } from "./import-feedback.js";
+import McpSetup from "./McpSetup.vue";
 import type { AuthenticatorGroup, EntryDto } from "./shared/types.js";
 
 const locked = ref(true); const password = ref(""); const search = ref(""); const message = ref("本地服务尚未连接");
 const importStatus = ref("");
 const showImport = ref(false); const importText = ref(""); const importGroupId = ref("default"); const importMessage = ref(""); const importing = ref(false);
 const showExport = ref(false); const exportPassword = ref(""); const exportMessage = ref(""); const exporting = ref(false);
+const showMcp = ref(false);
 const groups = ref<AuthenticatorGroup[]>([]); const entries = ref<EntryDto[]>([]); const refreshing = ref(false); const dragEntryId = ref<string | null>(null);
 const editEntry = ref<EntryDto | null>(null); const editName = ref(""); const editIssuer = ref(""); const editAccount = ref(""); const editGroupId = ref("default"); const editMessage = ref("");
 const copiedEntryId = ref<string | null>(null); const copyMessage = ref("");
@@ -42,7 +44,7 @@ async function refresh() {
 async function tickCountdown() { if (locked.value || refreshing.value) return; const now = Date.now(); const elapsed = Math.max(1, Math.floor((now - lastCountdownAt) / 1000)); lastCountdownAt = now; const next = advanceCountdown(entries.value, elapsed); entries.value = next.entries; if (next.refreshNeeded) await refresh(); }
 function startCountdown() { stopCountdown(); lastCountdownAt = Date.now(); timer = window.setInterval(() => { void tickCountdown(); }, 1000); }
 function stopCountdown() { if (timer !== undefined) window.clearInterval(timer); timer = undefined; lastCountdownAt = 0; }
-async function lock() { await fetch("/api/session/lock", { method: "POST", headers: headers() }); refreshGeneration++; refreshing.value = false; sessionToken = ""; locked.value = true; importStatus.value = ""; search.value = ""; entries.value = []; groups.value = []; stopCountdown(); message.value = "已锁定；验证码已从页面清除"; }
+async function lock() { await fetch("/api/session/lock", { method: "POST", headers: headers() }); refreshGeneration++; refreshing.value = false; sessionToken = ""; locked.value = true; showMcp.value = false; importStatus.value = ""; search.value = ""; entries.value = []; groups.value = []; stopCountdown(); message.value = "已锁定；验证码已从页面清除"; }
 function openExport() { showExport.value = true; exportPassword.value = ""; exportMessage.value = ""; }
 function cancelExport() { if (!exporting.value) { showExport.value = false; exportPassword.value = ""; } }
 async function submitExport() { if (exporting.value) return; if (exportPassword.value.length < 8) { exportMessage.value = "备份口令至少需要 8 位"; return; } exporting.value = true; exportMessage.value = ""; try { const response = await fetch("/api/backup/export", { method: "POST", headers: { "content-type": "application/json", ...headers() }, body: JSON.stringify({ password: exportPassword.value }) }); if (!response.ok) { exportMessage.value = await safeError(response); return; } const blob = new Blob([JSON.stringify(await response.json())], { type: "application/json" }); const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `ume-${new Date().toISOString().slice(0, 10)}.authenticator-backup`; anchor.click(); URL.revokeObjectURL(url); showExport.value = false; exportPassword.value = ""; message.value = "加密备份已导出"; } catch { exportMessage.value = "无法连接本机服务，请确认 Ume Authenticator 正在运行"; } finally { exporting.value = false; } }
@@ -104,6 +106,8 @@ onBeforeUnmount(() => { stopCountdown(); if (copyTimer !== undefined) window.cle
     <template v-else>
       <section class="toolbar"><input v-model="search" placeholder="搜索名称、服务名称或用户名" /><button class="primary" @click="importEntry">导入条目</button><button class="secondary" @click="openExport">导出备份</button><button class="secondary" @click="createGroup">新建分组</button><button class="secondary" @click="lock">立即锁定</button></section>
       <section class="panel security"><strong>安全状态</strong><span>已解锁 · 仅本机 · 不自动填充</span><small>条目与分组均保存为本地 AES-256-GCM 文件。</small></section>
+      <button type="button" class="secondary mcp-toggle" :aria-expanded="showMcp" @click="showMcp = !showMcp">{{ showMcp ? "关闭 MCP 设置" : "MCP 接入" }}</button>
+      <McpSetup v-if="showMcp" :entries="entries" :groups="groups" :headers="headers" />
       <p v-if="importStatus" class="import-status" role="status">{{ importStatus }} <button type="button" class="text-button" @click="importStatus = ''">关闭</button></p>
       <section v-if="groups.length" class="groups">
         <article v-for="group in groups" :key="group.id" class="group" @dragover.prevent @drop="dropToGroup(group.id)">

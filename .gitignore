@@ -3,5 +3,6 @@ dist/
 .vite/
 .superpowers/
 *.ume.enc
+ume-authenticator-*.tgz
 *.log
 .DS_Store
